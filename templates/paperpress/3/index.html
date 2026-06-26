@@ -1,0 +1,37 @@
+{% extends "paperpress/base.html" %}
+
+{% block body_style %}background:#1a1a1a; font-family:"Noto Sans SC","Helvetica Neue",Arial,sans-serif;{% endblock %}
+{% block ctrl_title_style %}font-family:"ZCOOL KuaiLe","Noto Sans SC",sans-serif; color:#d32f2f;{% endblock %}
+
+{% block newspaper_style %}
+.newspaper { background:#fff; padding:0; box-shadow:0 4px 30px rgba(0,0,0,.3); border:none; position:relative; overflow:hidden; }
+.newspaper::before { content:""; display:block; height:6px; background:#d32f2f; }
+.masthead { background:#d32f2f; padding:20px 40px 16px; text-align:center; }
+.newspaper-name { font-family:"ZCOOL KuaiLe","Noto Sans SC",Impact,sans-serif; font-size:3.6rem; font-weight:900; letter-spacing:8px; text-transform:uppercase; margin:0; color:#fff; text-shadow:2px 2px 0 rgba(0,0,0,.3); }
+.meta-line { display:flex; justify-content:space-between; align-items:center; font-size:.75rem; color:#fff; background:#b71c1c; padding:6px 40px; font-family:sans-serif; letter-spacing:.5px; }
+.headline-bar { text-align:center; font-family:"ZCOOL KuaiLe","Noto Sans SC",Impact,sans-serif; font-size:1.4rem; font-weight:900; color:#d32f2f; letter-spacing:3px; padding:14px 40px; background:#fff3e0; border-bottom:4px solid #d32f2f; text-transform:uppercase; }
+.article-title { font-family:"ZCOOL KuaiLe","Noto Sans SC",Impact,sans-serif; font-size:2.6rem; font-weight:900; text-align:center; line-height:1.2; margin:20px 40px 8px; color:#1a1a1a; text-transform:uppercase; }
+.article-meta-bar { text-align:center; font-size:.8rem; color:#888; margin:0 40px 20px; font-family:sans-serif; }
+.keywords { display:flex; justify-content:center; gap:6px; flex-wrap:wrap; margin:0 40px 20px; padding:0 40px; }
+.keyword-tag { font-size:.75rem; padding:3px 10px; background:#d32f2f; border:none; border-radius:2px; color:#fff; font-family:sans-serif; font-weight:700; letter-spacing:.5px; }
+.article-body { column-count:2; column-gap:28px; column-rule:2px solid #eee; text-align:justify; padding:0 40px 40px; }
+.article-body .section-paragraph:first-of-type::first-letter { float:left; font-size:4em; line-height:.8; padding-right:8px; padding-top:4px; font-family:"ZCOOL KuaiLe",Impact,sans-serif; font-weight:900; color:#d32f2f; }
+.newspaper-footer { padding:12px 40px; background:#1a1a1a; text-align:center; font-size:.75rem; color:#666; font-family:sans-serif; }
+.sample-label { text-align:center; font-size:.8rem; color:#999; font-family:sans-serif; padding:10px 40px 0; letter-spacing:1px; }
+{% endblock %}
+
+{% block section_style %}
+.section-heading-1 { font-family:"ZCOOL KuaiLe","Noto Sans SC",Impact,sans-serif; font-size:2rem; font-weight:900; text-align:center; margin:24px 0 14px; padding-bottom:8px; border-bottom:4px solid #d32f2f; column-span:all; color:#d32f2f; text-transform:uppercase; }
+.section-heading-2 { font-family:"ZCOOL KuaiLe","Noto Sans SC",Impact,sans-serif; font-size:1.4rem; font-weight:900; margin:20px 0 10px; color:#1a1a1a; border-bottom:2px solid #d32f2f; padding-bottom:4px; text-transform:uppercase; }
+.section-heading-3 { font-family:"Noto Sans SC",sans-serif; font-size:1.1rem; font-weight:700; margin:14px 0 8px; color:#d32f2f; }
+.section-paragraph { margin:0 0 12px; text-indent:2em; line-height:1.7; font-size:.92rem; color:#333; }
+.section-quote { margin:14px 0; padding:12px 16px; border-left:4px solid #d32f2f; background:#fff3e0; font-size:.95rem; font-style:italic; line-height:1.6; color:#555; }
+.section-quote p { padding-left:0; }
+.section-list { margin:0 0 12px; padding-left:20px; line-height:1.6; }
+.section-list li { margin-bottom:4px; }
+.section-list li::marker { color:#d32f2f; }
+.section-table { width:100%; border-collapse:collapse; margin:14px 0; font-size:.85rem; font-family:sans-serif; break-inside:avoid; }
+.section-table th, .section-table td { padding:8px 10px; text-align:left; border:1px solid #ddd; }
+.section-table th { background:#d32f2f; color:#fff; font-weight:700; text-transform:uppercase; font-size:.8rem; letter-spacing:.5px; }
+.section-table tr:nth-child(even) td { background:#fafafa; }
+{% endblock %}

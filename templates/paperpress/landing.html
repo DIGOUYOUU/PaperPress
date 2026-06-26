@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PaperPress AI — 智能报纸生成器</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Noto+Serif+SC:wght@400;700;900&family=Source+Serif+4:wght@400;600;700&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+        body { background:#f0ede8; font-family:"Noto Serif SC","Songti SC",serif; color:#2c2c2c; }
+
+        /* ===== Hero ===== */
+        .hero { text-align:center; padding:80px 20px 50px; background:linear-gradient(135deg,#1a1a2e 0%,#16213e 50%,#0f3460 100%); color:#fff; }
+        .hero h1 { font-family:"Playfair Display","Noto Serif SC",serif; font-size:3.2rem; font-weight:900; letter-spacing:4px; margin-bottom:12px; }
+        .hero .subtitle { font-size:1.1rem; color:rgba(255,255,255,.7); max-width:600px; margin:0 auto 30px; line-height:1.8; }
+        .hero .features { display:flex; justify-content:center; gap:40px; flex-wrap:wrap; margin-top:30px; }
+        .hero .feature { text-align:center; }
+        .hero .feature .icon { font-size:2rem; margin-bottom:8px; }
+        .hero .feature .label { font-size:.9rem; color:rgba(255,255,255,.8); }
+
+        /* ===== 样式展示区 ===== */
+        .styles-section { max-width:1100px; margin:50px auto; padding:0 20px; }
+        .styles-section h2 { text-align:center; font-family:"Playfair Display","Noto Serif SC",serif; font-size:2rem; margin-bottom:10px; }
+        .styles-section .desc { text-align:center; color:#888; font-size:.95rem; margin-bottom:40px; }
+
+        .style-cards { display:grid; grid-template-columns:repeat(3, 1fr); gap:24px; }
+        @media (max-width:800px) { .style-cards { grid-template-columns:1fr; } }
+
+        .style-card { border-radius:12px; overflow:hidden; box-shadow:0 4px 20px rgba(0,0,0,.1); transition:transform .3s, box-shadow .3s; cursor:pointer; text-decoration:none; color:inherit; display:block; }
+        .style-card:hover { transform:translateY(-6px); box-shadow:0 8px 30px rgba(0,0,0,.18); }
+
+        .card-preview { height:320px; padding:20px; position:relative; overflow:hidden; }
+        .card-info { padding:18px 20px; background:#fff; }
+        .card-info h3 { font-size:1.2rem; margin-bottom:6px; }
+        .card-info p { font-size:.85rem; color:#888; line-height:1.5; }
+        .card-info .enter-btn { display:inline-block; margin-top:10px; padding:6px 18px; font-size:.8rem; border:1px solid #2c2c2c; border-radius:3px; color:#2c2c2c; text-decoration:none; transition:all .2s; }
+        .card-info .enter-btn:hover { background:#2c2c2c; color:#fff; }
+
+        /* Card 1 - 经典 */
+        .card-1 .card-preview { background:#f4f1ea; border-bottom:4px double #2c2c2c; }
+        .card-1 .preview-title { font-family:"Playfair Display",serif; font-size:1.6rem; font-weight:900; text-align:center; border-bottom:2px solid #2c2c2c; padding-bottom:8px; margin-bottom:10px; }
+        .card-1 .preview-meta { display:flex; justify-content:space-between; font-size:.6rem; color:#888; border-bottom:1px solid #ccc; padding-bottom:4px; margin-bottom:10px; font-family:sans-serif; }
+        .card-1 .preview-cols { column-count:2; column-gap:12px; font-size:.55rem; line-height:1.5; color:#555; }
+        .card-1 .preview-cols p { margin-bottom:6px; text-indent:1em; }
+
+        /* Card 2 - 现代 */
+        .card-2 .card-preview { background:#fff; border-top:3px solid #1a1a2e; }
+        .card-2 .preview-title { font-family:"Source Serif 4",serif; font-size:1.4rem; font-weight:700; color:#1a1a2e; margin-bottom:8px; }
+        .card-2 .preview-accent { width:40px; height:3px; background:#3949ab; margin-bottom:10px; }
+        .card-2 .preview-meta { font-size:.6rem; color:#aaa; margin-bottom:10px; font-family:sans-serif; }
+        .card-2 .preview-cols { column-count:2; column-gap:12px; font-size:.55rem; line-height:1.5; color:#666; }
+        .card-2 .preview-cols p { margin-bottom:6px; }
+
+        /* Card 3 - 小报 */
+        .card-3 .card-preview { background:#fff; }
+        .card-3 .preview-header { background:#d32f2f; color:#fff; text-align:center; padding:8px; font-family:"ZCOOL KuaiLe",Impact,sans-serif; font-size:1.4rem; letter-spacing:4px; margin-bottom:10px; }
+        .card-3 .preview-headline { background:#fff3e0; color:#d32f2f; text-align:center; padding:6px; font-weight:900; font-size:.7rem; letter-spacing:1px; margin-bottom:10px; border-bottom:3px solid #d32f2f; }
+        .card-3 .preview-cols { column-count:2; column-gap:12px; font-size:.55rem; line-height:1.5; color:#333; padding:0 10px; }
+        .card-3 .preview-cols p { margin-bottom:6px; }
+
+        /* ===== Footer ===== */
+        .landing-footer { text-align:center; padding:40px 20px; color:#aaa; font-size:.8rem; font-family:sans-serif; }
+    </style>
+</head>
+<body>
+    <div class="hero">
+        <h1>PaperPress AI</h1>
+        <p class="subtitle">输入一篇文章，AI 自动识别结构，一键生成复古报纸样式。<br/>---- 你的阅读，并不孤独</p>
+        <div class="features">
+            <div class="feature"><div class="icon">🗒️</div><div class="label">粘贴或上传文章</div></div>
+            <div class="feature"><div class="icon">🦾</div><div class="label">AI 智能解析结构</div></div>
+            <div class="feature"><div class="icon">📰</div><div class="label">报纸样式渲染</div></div>
+            <div class="feature"><div class="icon">🖨️</div><div class="label">打印 / 导出 PDF</div></div>
+        </div>
+    </div>
+
+    <div class="styles-section">
+        <h2>选择报纸风格</h2>
+        <p class="desc">三种风格各异的报纸模板，点击进入生成页面</p>
+
+        <div class="style-cards">
+            <a href="/paperpress/1" class="style-card card-1">
+                <div class="card-preview">
+                    <div class="preview-title">THE DAILY TIMES</div>
+                    <div class="preview-meta"><span>VOL. 0625</span><span>经典 broadsheet</span></div>
+                    <div class="preview-cols">
+                        <p>A traditional broadsheet newspaper layout with serif typography, two-column text, drop caps, and elegant double-line borders.</p>
+                        <p>The classic style evokes the feeling of reading a prestigious daily newspaper from the golden age of print journalism.</p>
+                        <p>Features include decorative underlines, centered masthead, and refined typographic hierarchy.</p>
+                    </div>
+                </div>
+                <div class="card-info">
+                    <h3>经典 Broadsheet</h3>
+                    <p>传统大报风格。衬线字体、双栏排版、首字母下沉、双线报头。适合正式、学术类文章。</p>
+                    <span class="enter-btn">进入 →</span>
+                </div>
+            </a>
+
+            <a href="/paperpress/2" class="style-card card-2">
+                <div class="card-preview">
+                    <div class="preview-title">The Morning Post</div>
+                    <div class="preview-accent"></div>
+                    <div class="preview-meta">VOL. 0625 · Modern Editorial</div>
+                    <div class="preview-cols">
+                        <p>A clean, modern editorial layout inspired by contemporary magazines and quality journalism websites.</p>
+                        <p>Uses sans-serif UI elements with serif body text, colored accent bars, and pill-shaped keyword tags for a polished look.</p>
+                        <p>Left-aligned masthead and subtle color palette create a professional, readable experience.</p>
+                    </div>
+                </div>
+                <div class="card-info">
+                    <h3>现代杂志</h3>
+                    <p>现代编辑风格。左对齐标题、蓝色点缀、圆角标签、简洁线条。适合科技、商业类文章。</p>
+                    <span class="enter-btn">进入 →</span>
+                </div>
+            </a>
+
+            <a href="/paperpress/3" class="style-card card-3">
+                <div class="card-preview">
+                    <div class="preview-header">号 外</div>
+                    <div class="preview-headline">BREAKING NEWS STORIES</div>
+                    <div class="preview-cols">
+                        <p>BOLD tabloid style with red accents, uppercase headlines, and high-contrast design that demands attention.</p>
+                        <p>Features a colored header bar, dramatic typography, and strong visual hierarchy for maximum impact.</p>
+                        <p>Perfect for news stories, opinion pieces, and content that needs to make a statement.</p>
+                    </div>
+                </div>
+                <div class="card-info">
+                    <h3>小报风格</h3>
+                    <p>醒目小报风格。红色主调、大写标题、高对比度、无衬线字体。适合新闻、观点类文章。</p>
+                    <span class="enter-btn">进入 →</span>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <div class="landing-footer">© 2026 PaperPress AI · 智能报纸生成器</div>
+</body>
+</html>

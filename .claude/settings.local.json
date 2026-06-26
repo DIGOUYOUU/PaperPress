@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(Get-ChildItem -Path \"D:\\\\Code\\\\Project\\\\newspaper\" -Recurse -File | Select-Object @{N='Path';E={$_.FullName.Replace\\('D:\\\\Code\\\\Project\\\\newspaper\\\\',''\\)}} | Sort-Object Path | Format-Table -AutoSize)"
+    ]
+  }
+}

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PaperPress AI - Newspaper Generator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Noto+Serif+SC:wght@400;700;900&family=Source+Serif+4:wght@400;600;700&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+        body { background:#f0ede8; font-family:"Noto Serif SC","Songti SC",serif; color:#2c2c2c; }
+
+        /* ===== Hero ===== */
+        .hero { text-align:center; padding:80px 20px 50px; background:linear-gradient(135deg,#1a1a2e 0%,#16213e 50%,#0f3460 100%); color:#fff; }
+        .hero h1 { font-family:"Playfair Display","Noto Serif SC",serif; font-size:3.2rem; font-weight:900; letter-spacing:4px; margin-bottom:12px; }
+        .hero .subtitle { font-size:1.1rem; color:rgba(255,255,255,.7); max-width:600px; margin:0 auto 30px; line-height:1.8; }
+        .hero .features { display:flex; justify-content:center; gap:40px; flex-wrap:wrap; margin-top:30px; }
+        .hero .feature { text-align:center; }
+        .hero .feature .icon { font-size:2rem; margin-bottom:8px; }
+        .hero .feature .label { font-size:.9rem; color:rgba(255,255,255,.8); }
+
+        /* ===== Style Section ===== */
+        .styles-section { max-width:1100px; margin:50px auto; padding:0 20px; }
+        .styles-section h2 { text-align:center; font-family:"Playfair Display","Noto Serif SC",serif; font-size:2rem; margin-bottom:10px; }
+        .styles-section .desc { text-align:center; color:#888; font-size:.95rem; margin-bottom:40px; }
+
+        .style-cards { display:grid; grid-template-columns:repeat(3, 1fr); gap:24px; }
+        @media (max-width:800px) { .style-cards { grid-template-columns:1fr; } }
+
+        .style-card { border-radius:12px; overflow:hidden; box-shadow:0 4px 20px rgba(0,0,0,.1); transition:transform .3s, box-shadow .3s; cursor:pointer; text-decoration:none; color:inherit; display:block; }
+        .style-card:hover { transform:translateY(-6px); box-shadow:0 8px 30px rgba(0,0,0,.18); }
+
+        .card-preview { height:320px; padding:20px; position:relative; overflow:hidden; }
+        .card-info { padding:18px 20px; background:#fff; }
+        .card-info h3 { font-size:1.2rem; margin-bottom:6px; }
+        .card-info p { font-size:.85rem; color:#888; line-height:1.5; }
+        .card-info .enter-btn { display:inline-block; margin-top:10px; padding:6px 18px; font-size:.8rem; border:1px solid #2c2c2c; border-radius:3px; color:#2c2c2c; text-decoration:none; transition:all .2s; }
+        .card-info .enter-btn:hover { background:#2c2c2c; color:#fff; }
+
+        /* Card 1 - Classic */
+        .card-1 .card-preview { background:#f4f1ea; border-bottom:4px double #2c2c2c; }
+        .card-1 .preview-title { font-family:"Playfair Display",serif; font-size:1.6rem; font-weight:900; text-align:center; border-bottom:2px solid #2c2c2c; padding-bottom:8px; margin-bottom:10px; }
+        .card-1 .preview-meta { display:flex; justify-content:space-between; font-size:.6rem; color:#888; border-bottom:1px solid #ccc; padding-bottom:4px; margin-bottom:10px; font-family:sans-serif; }
+        .card-1 .preview-cols { column-count:2; column-gap:12px; font-size:.55rem; line-height:1.5; color:#555; }
+        .card-1 .preview-cols p { margin-bottom:6px; text-indent:1em; }
+
+        /* Card 2 - Modern */
+        .card-2 .card-preview { background:#fff; border-top:3px solid #1a1a2e; }
+        .card-2 .preview-title { font-family:"Source Serif 4",serif; font-size:1.4rem; font-weight:700; color:#1a1a2e; margin-bottom:8px; }
+        .card-2 .preview-accent { width:40px; height:3px; background:#3949ab; margin-bottom:10px; }
+        .card-2 .preview-meta { font-size:.6rem; color:#aaa; margin-bottom:10px; font-family:sans-serif; }
+        .card-2 .preview-content { font-size:.6rem; line-height:1.6; color:#555; }
+        .card-2 .preview-content p { margin-bottom:8px; }
+
+        /* Card 3 - Tabloid */
+        .card-3 .card-preview { background:#fff4e6; border:3px solid #e65100; position:relative; }
+        .card-3 .preview-banner { background:#e65100; color:#fff; text-align:center; padding:4px; font-size:.7rem; font-weight:bold; margin-bottom:10px; }
+        .card-3 .preview-title { font-family:"ZCOOL KuaiLe",serif; font-size:1.8rem; color:#e65100; text-align:center; margin-bottom:8px; }
+        .card-3 .preview-subtitle { font-size:.7rem; text-align:center; color:#888; margin-bottom:10px; }
+        .card-3 .preview-content { font-size:.6rem; line-height:1.5; color:#555; }
+        .card-3 .preview-content p { margin-bottom:6px; }
+
+        /* Footer */
+        .footer { text-align:center; padding:40px 20px; color:#888; font-size:.85rem; }
+        .footer a { color:#2c2c2c; text-decoration:none; }
+        .footer a:hover { text-decoration:underline; }
+    </style>
+</head>
+<body>
+    <div class="hero">
+        <h1>PaperPress AI</h1>
+        <p class="subtitle">Transform your articles into beautiful newspaper-style layouts with AI-powered structure analysis.</p>
+        <div class="features">
+            <div class="feature">
+                <div class="icon">&#128240;</div>
+                <div class="label">Multiple Styles</div>
+            </div>
+            <div class="feature">
+                <div class="icon">&#129302;</div>
+                <div class="label">AI Analysis</div>
+            </div>
+            <div class="feature">
+                <div class="icon">&#128196;</div>
+                <div class="label">Instant Preview</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="styles-section">
+        <h2>Choose Your Style</h2>
+        <p class="desc">Select a newspaper layout style to get started</p>
+
+        <div class="style-cards">
+            <a href="/newspaper/1" class="style-card card-1">
+                <div class="card-preview">
+                    <div class="preview-title">THE DAILY TIMES</div>
+                    <div class="preview-meta">
+                        <span>Vol. CXXIII, No. 42</span>
+                        <span>June 25, 2026</span>
+                    </div>
+                    <div class="preview-cols">
+                        <p>The city council announced today a new initiative to improve public transportation across the metropolitan area.</p>
+                        <p>Scientists at the research institute have made a breakthrough in renewable energy storage technology.</p>
+                        <p>The local sports team secured a dramatic victory in the championship finals last evening.</p>
+                    </div>
+                </div>
+                <div class="card-info">
+                    <h3>Classic Broadsheet</h3>
+                    <p>Traditional newspaper layout with elegant typography and multi-column design.</p>
+                    <span class="enter-btn">Try This Style</span>
+                </div>
+            </a>
+
+            <a href="/newspaper/2" class="style-card card-2">
+                <div class="card-preview">
+                    <div class="preview-title">The Morning Post</div>
+                    <div class="preview-accent"></div>
+                    <div class="preview-meta">June 25, 2026</div>
+                    <div class="preview-content">
+                        <p>A new era of digital journalism begins with AI-powered content analysis and beautiful layout generation.</p>
+                        <p>This modern magazine style combines readability with contemporary design principles.</p>
+                    </div>
+                </div>
+                <div class="card-info">
+                    <h3>Modern Magazine</h3>
+                    <p>Clean, contemporary design with focus on readability and visual hierarchy.</p>
+                    <span class="enter-btn">Try This Style</span>
+                </div>
+            </a>
+
+            <a href="/newspaper/3" class="style-card card-3">
+                <div class="card-preview">
+                    <div class="preview-banner">BREAKING NEWS</div>
+                    <div class="preview-title">EXTRA!</div>
+                    <div class="preview-subtitle">Special Edition - June 25, 2026</div>
+                    <div class="preview-content">
+                        <p>AI technology revolutionizes how we create and consume news content in the digital age.</p>
+                        <p>Readers can now generate beautiful newspaper layouts from any article with just one click.</p>
+                    </div>
+                </div>
+                <div class="card-info">
+                    <h3>Tabloid Style</h3>
+                    <p>Bold, attention-grabbing layout perfect for headlines and special editions.</p>
+                    <span class="enter-btn">Try This Style</span>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>Powered by AI | <a href="https://digouyou.top">digouyou.top</a></p>
+    </div>
+</body>
+</html>
