@@ -22,6 +22,9 @@ env/
 # Environment variables
 .env
 
+# Database
+*.db
+
 # OS
 .DS_Store
 Thumbs.db

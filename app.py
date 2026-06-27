@@ -11,12 +11,17 @@ import os
 import re
 import json
 import requests
+import trafilatura
 from flask import Flask, render_template, request, jsonify
 from dotenv import load_dotenv
+import database
 
 load_dotenv()
 
 app = Flask(__name__)
+
+# 初始化数据库
+database.init_db()
 
 # ===== API 配置 =====
 API_KEY = os.getenv("API_KEY")
@@ -329,6 +334,205 @@ def paperpress_theme(theme_id):
                            heading=t["heading"])
 
 
+# ===== URL 抓取 =====
+
+FETCH_UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+            "(KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36")
+
+
+@app.route("/api/fetch-url", methods=["POST"])
+def fetch_url():
+    """抓取网页正文内容"""
+    data = request.get_json()
+    if not data or "url" not in data:
+        return jsonify({"error": "缺少 url 字段"}), 400
+
+    url = data["url"].strip()
+    if not url.startswith(("http://", "https://")):
+        return jsonify({"error": "请输入有效的 URL（以 http:// 或 https:// 开头）"}), 400
+
+    try:
+        downloaded = trafilatura.fetch_url(url)
+        if not downloaded:
+            return jsonify({"error": "无法抓取该网页内容，请检查 URL 是否正确"}), 400
+
+        title = trafilatura.extract(downloaded, output_format="xml",
+                                    include_comments=False)
+        # 提取纯文本内容
+        content = trafilatura.extract(downloaded, include_comments=False,
+                                      include_tables=True)
+        # 尝试从 XML 中提取标题
+        extracted_title = ""
+        if title:
+            title_match = re.search(r'<title>(.*?)</title>', title, re.DOTALL)
+            if title_match:
+                extracted_title = title_match.group(1).strip()
+
+        if not content:
+            return jsonify({"error": "未能提取到有效正文内容，该页面可能不是文章类型"}), 400
+
+        return jsonify({"title": extracted_title, "content": content})
+
+    except requests.exceptions.Timeout:
+        return jsonify({"error": "请求超时，请稍后重试"}), 500
+    except requests.exceptions.RequestException as e:
+        return jsonify({"error": f"网络错误: {str(e)}"}), 500
+    except Exception as e:
+        return jsonify({"error": f"抓取失败: {str(e)}"}), 500
+
+
+# ===== AI 写稿 =====
+
+GENERATE_SYSTEM_PROMPT = """你是一位专业的中文撰稿人。根据用户提供的主题，撰写一篇高质量的文章。
+
+## 要求
+1. 文章结构清晰，有标题、小标题、正文段落
+2. 语言流畅自然，像真正的报纸/杂志文章
+3. 内容有深度，不是简单的信息罗列
+4. 适当使用引用、列表等丰富排版元素
+5. 输出纯文本（可以使用 Markdown 标记标题和列表）
+
+## 风格指南
+- 新闻报道：客观、简洁、倒金字塔结构
+- 博客文章：轻松、有个人观点、适合网络传播
+- 深度分析：严谨、多角度、有数据支撑
+- 散文随笔：优美、感性、有文学性
+- 技术文档：准确、条理清晰、有代码示例
+
+直接输出文章内容，不要包含任何说明或前言。"""
+
+
+@app.route("/api/generate", methods=["POST"])
+def generate_article():
+    """AI 根据主题生成文章"""
+    data = request.get_json()
+    if not data or "topic" not in data:
+        return jsonify({"error": "缺少 topic 字段"}), 400
+
+    topic = data["topic"].strip()
+    if not topic:
+        return jsonify({"error": "主题不能为空"}), 400
+
+    style = data.get("style", "博客文章")
+    length = data.get("length", "medium")
+
+    length_map = {
+        "short": "请写一篇约500字的短文。",
+        "medium": "请写一篇约1000-1500字的中等长度文章。",
+        "long": "请写一篇约2500-3000字的长文。",
+    }
+    length_hint = length_map.get(length, length_map["medium"])
+
+    user_prompt = f"主题：{topic}\n风格：{style}\n{length_hint}"
+
+    if not API_KEY:
+        return jsonify({"error": "服务器未配置API Key"}), 500
+
+    try:
+        if PROVIDER == "anthropic":
+            content = _call_llm_anthropic(GENERATE_SYSTEM_PROMPT, user_prompt)
+        else:
+            content = _call_llm_openai(GENERATE_SYSTEM_PROMPT, user_prompt)
+        return jsonify({"content": content})
+    except Exception as e:
+        return jsonify({"error": f"生成失败: {str(e)}"}), 500
+
+
+def _call_llm_openai(system_prompt: str, user_prompt: str) -> str:
+    """OpenAI 兼容接口调用，返回纯文本"""
+    base = API_BASE_URL.rstrip("/")
+    headers = {
+        "Authorization": f"Bearer {API_KEY}",
+        "Content-Type": "application/json",
+    }
+    body = {
+        "model": API_MODEL,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ],
+        "temperature": 0.7,
+        "max_tokens": 8192,
+    }
+    last_error = None
+    for url in _build_candidates(base, "/chat/completions"):
+        try:
+            resp = requests.post(url, headers=headers, json=body, timeout=120)
+            if resp.status_code == 200:
+                return resp.json()["choices"][0]["message"]["content"]
+            last_error = f"API调用失败 ({resp.status_code}): {resp.text}"
+        except Exception as e:
+            last_error = str(e)
+    raise RuntimeError(last_error or "所有 API 端点均不可达")
+
+
+def _call_llm_anthropic(system_prompt: str, user_prompt: str) -> str:
+    """Anthropic API 调用，返回纯文本"""
+    base = API_BASE_URL.rstrip("/")
+    headers = {
+        "x-api-key": API_KEY,
+        "anthropic-version": "2023-06-01",
+        "Content-Type": "application/json",
+    }
+    body = {
+        "model": API_MODEL,
+        "max_tokens": 8192,
+        "system": system_prompt,
+        "messages": [{"role": "user", "content": user_prompt}],
+        "temperature": 0.7,
+    }
+    last_error = None
+    for url in _build_candidates(base, "/messages"):
+        try:
+            resp = requests.post(url, headers=headers, json=body, timeout=120)
+            if resp.status_code == 200:
+                return resp.json()["content"][0]["text"]
+            last_error = f"API调用失败 ({resp.status_code}): {resp.text}"
+        except Exception as e:
+            last_error = str(e)
+    raise RuntimeError(last_error or "所有 API 端点均不可达")
+
+
+# ===== 历史记录 API =====
+
+@app.route("/api/history")
+def api_history():
+    """获取历史记录列表"""
+    page = request.args.get("page", 1, type=int)
+    per_page = request.args.get("per_page", 20, type=int)
+    search = request.args.get("search", "", type=str)
+    result = database.get_history(page=page, per_page=per_page, search=search)
+    return jsonify(result)
+
+
+@app.route("/api/history/<int:record_id>")
+def api_history_detail(record_id):
+    """获取单条历史记录详情"""
+    record = database.get_newspaper(record_id)
+    if not record:
+        return jsonify({"error": "记录不存在"}), 404
+    return jsonify(record)
+
+
+@app.route("/api/history/<int:record_id>", methods=["DELETE"])
+def api_history_delete(record_id):
+    """删除历史记录"""
+    if database.delete_newspaper(record_id):
+        return jsonify({"ok": True})
+    return jsonify({"error": "记录不存在"}), 404
+
+
+@app.route("/api/history/<int:record_id>/favorite", methods=["POST"])
+def api_history_favorite(record_id):
+    """切换收藏状态"""
+    result = database.toggle_favorite(record_id)
+    if result is None:
+        return jsonify({"error": "记录不存在"}), 404
+    return jsonify({"is_favorite": result})
+
+
+# ===== 文章解析（核心） =====
+
 @app.route("/api/parse", methods=["POST"])
 def parse_article():
     data = request.get_json()
@@ -338,6 +542,10 @@ def parse_article():
     content = data["content"].strip()
     if not content:
         return jsonify({"error": "文章内容不能为空"}), 400
+
+    source_type = data.get("source_type", "text")
+    source_url = data.get("source_url", "")
+    theme_id = data.get("theme_id", 1)
 
     MAX_CHARS = 15000
     if len(content) > MAX_CHARS:
@@ -352,6 +560,18 @@ def parse_article():
             parsed = call_anthropic(content)
         else:
             parsed = call_openai(content)
+
+        # 自动存入数据库
+        record_id = database.save_newspaper(
+            title=parsed.get("title", ""),
+            source_type=source_type,
+            source_url=source_url,
+            content=content,
+            parsed_json=parsed,
+            theme_id=theme_id,
+        )
+        parsed["record_id"] = record_id
+
         return jsonify(parsed)
     except requests.exceptions.Timeout:
         return jsonify({"error": "API调用超时，请稍后重试"}), 500
